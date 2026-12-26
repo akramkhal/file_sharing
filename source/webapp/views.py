@@ -1,3 +1,7 @@
+import json
+
+from django.contrib.auth import get_user_model
+from django.http import FileResponse, JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import F, Q
@@ -76,6 +80,7 @@ class FileDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context['can_edit'] = can_edit(self.request.user, self.object)
         context['can_delete'] = can_delete(self.request.user, self.object)
+        context['private_users'] = self.object.private_users.order_by('username')
         return context
 
 
@@ -141,3 +146,43 @@ class FileDownloadView(View):
             raise PermissionDenied
         File.objects.filter(pk=file.pk).update(downloads=F('downloads') + 1)
         return FileResponse(file.file.open('rb'), as_attachment=True, filename=file.filename)
+
+
+class PrivateAccessMixin:
+    def dispatch(self, request, *args, **kwargs):
+        self.file = get_object_or_404(File, pk=kwargs['pk'])
+        if not can_edit(request.user, self.file):
+            return JsonResponse({'error': 'Нет прав на изменение доступа'}, status=403)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class PrivateUserAddView(PrivateAccessMixin, View):
+    def post(self, request, *args, **kwargs):
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError:
+            data = {}
+        username = str(data.get('username', '')).strip()
+        if not username:
+            return JsonResponse({'error': 'Введите имя пользователя'}, status=400)
+        user = get_user_model().objects.filter(username=username).first()
+        if user is None:
+            return JsonResponse({'error': f'Пользователь «{username}» не найден'}, status=400)
+        if user == self.file.author:
+            return JsonResponse({'error': 'Автор и так имеет доступ к файлу'}, status=400)
+        if self.file.private_users.filter(pk=user.pk).exists():
+            return JsonResponse({'error': f'Пользователь «{username}» уже добавлен'}, status=400)
+        self.file.private_users.add(user)
+        return JsonResponse({
+            'id': user.pk,
+            'username': user.username,
+            'profile_url': reverse('accounts:profile', kwargs={'pk': user.pk}),
+            'remove_url': reverse('webapp:private_user_remove', kwargs={'pk': self.file.pk, 'user_pk': user.pk}),
+        }, status=201)
+
+
+class PrivateUserRemoveView(PrivateAccessMixin, View):
+    def post(self, request, *args, **kwargs):
+        user = get_object_or_404(self.file.private_users, pk=kwargs['user_pk'])
+        self.file.private_users.remove(user)
+        return JsonResponse({'id': user.pk})
