@@ -53,6 +53,8 @@ class AvailableFilesView(LoginRequiredMixin, FileListMixin, ListView):
 
     def get_queryset(self):
         user = self.request.user
+        if user.has_perm('webapp.view_file'):
+            return self.search_and_sort(File.objects.all())
         queryset = File.objects.filter(
             Q(access=Access.PUBLIC) | Q(author=user) | Q(access=Access.PRIVATE, private_users=user)
         ).distinct()

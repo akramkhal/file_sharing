@@ -18,4 +18,8 @@ def can_view(user, file):
         return True
     if file.access == Access.PRIVATE and user.is_authenticated:
         return file.private_users.filter(pk=user.pk).exists()
+    if user.has_perm('webapp.view_file'):
+        return True
     return False
+
+
