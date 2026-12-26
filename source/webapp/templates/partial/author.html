@@ -1,1 +1,1 @@
-{% if file.author %}{{ file.author.username }}{% else %}Аноним{% endif %}
+{% if file.author %}<a href="{% url 'accounts:profile' file.author.pk %}">{{ file.author.username }}</a>{% else %}Аноним{% endif %}

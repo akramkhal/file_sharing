@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ user_obj.username }}{% endblock %}
+{% block content %}
+    <div class="d-flex align-items-center gap-4 mb-4">
+        {% if user_obj.profile.avatar %}
+            <img src="{{ user_obj.profile.avatar.url }}" alt="{{ user_obj.username }}" class="avatar">
+        {% else %}
+            <img src="{% static 'img/avatar_placeholder.png' %}" alt="Нет фото" class="avatar">
+        {% endif %}
+        <div>
+            <h1 class="h3 mb-1">{{ user_obj.username }}</h1>
+            {% if user_obj.get_full_name %}<p class="text-muted mb-2">{{ user_obj.get_full_name }}</p>{% endif %}
+            {% if user_obj == request.user %}
+                <a href="{% url 'accounts:profile_edit' %}" class="btn btn-sm btn-outline-primary">Редактировать профиль</a>
+            {% endif %}
+        </div>
+    </div>
+    <h2 class="h5 mb-3">Файлы пользователя</h2>
+    {% include 'partial/file_list.html' %}
+    {% include 'partial/pagination.html' %}
+{% endblock %}
