@@ -137,5 +137,7 @@ class FileDeleteView(UserPassesTestMixin, DeleteView):
 class FileDownloadView(View):
     def get(self, request, *args, **kwargs):
         file = get_object_or_404(File, pk=kwargs['pk'])
+        if not can_view(request.user, file):
+            raise PermissionDenied
         File.objects.filter(pk=file.pk).update(downloads=F('downloads') + 1)
         return FileResponse(file.file.open('rb'), as_attachment=True, filename=file.filename)
