@@ -1,0 +1,11 @@
+<div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Поиск по названию">
+        <input type="hidden" name="order" value="{{ order }}">
+        <button type="submit" class="btn btn-outline-primary">Найти</button>
+    </form>
+    <div class="btn-group">
+        <a href="{% querystring order='desc' %}" class="btn btn-sm {% if order == 'desc' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Сначала новые</a>
+        <a href="{% querystring order='asc' %}" class="btn btn-sm {% if order == 'asc' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Сначала старые</a>
+    </div>
+</div>

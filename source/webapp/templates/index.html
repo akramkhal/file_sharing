@@ -1,4 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-    <h1 class="h3">Файлы</h1>
+    <h1 class="h3 mb-3">Файлы</h1>
+    {% include 'partial/search_sort.html' %}
+    {% include 'partial/file_list.html' %}
+    {% include 'partial/pagination.html' %}
 {% endblock %}
