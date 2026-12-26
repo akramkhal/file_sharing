@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.storage import FileSystemStorage
 from django.db import models
+from secrets import token_urlsafe
 
 
 def get_private_storage():
@@ -26,6 +27,7 @@ class File(models.Model):
                               verbose_name='Общий доступ')
     private_users = models.ManyToManyField(get_user_model(), blank=True, related_name='private_files',
                                            verbose_name='Пользователи с приватным доступом')
+    token = models.CharField(max_length=50, unique=True, null=True, blank=True, verbose_name='Токен ссылки')
 
     def __str__(self):
         return f'{self.pk}. {self.caption}'
@@ -33,6 +35,10 @@ class File(models.Model):
     @property
     def filename(self):
         return self.file.name.split('/')[-1]
+
+    def make_token(self):
+        if self.access == Access.LINK and not self.token:
+            self.token = token_urlsafe(16)
 
     class Meta:
         verbose_name = 'Файл'

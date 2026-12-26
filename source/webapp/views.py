@@ -1,11 +1,10 @@
 import json
 
-from django.contrib.auth import get_user_model
-from django.http import FileResponse, JsonResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import F, Q
-from django.http import FileResponse
+from django.contrib.auth import get_user_model
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.views import View
@@ -13,7 +12,7 @@ from django.views.generic import CreateView, ListView, DetailView, UpdateView, D
 
 from webapp.forms import FileForm
 from webapp.models import File, Access
-from webapp.permissions import can_edit, can_delete, can_view
+from webapp.permissions import can_edit, can_delete, can_view, can_view_all, is_owner
 
 
 class FileListMixin:
@@ -57,7 +56,7 @@ class AvailableFilesView(LoginRequiredMixin, FileListMixin, ListView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.has_perm('webapp.view_file'):
+        if can_view_all(user):
             return self.search_and_sort(File.objects.all())
         queryset = File.objects.filter(
             Q(access=Access.PUBLIC) | Q(author=user) | Q(access=Access.PRIVATE, private_users=user)
@@ -81,6 +80,9 @@ class FileDetailView(DetailView):
         context['can_edit'] = can_edit(self.request.user, self.object)
         context['can_delete'] = can_delete(self.request.user, self.object)
         context['private_users'] = self.object.private_users.order_by('username')
+        if self.object.access == Access.LINK and is_owner(self.request.user, self.object):
+            context['share_link'] = self.request.build_absolute_uri(
+                reverse('webapp:file_link', kwargs={'token': self.object.token}))
         return context
 
 
@@ -100,6 +102,7 @@ class FileCreateView(CreateView):
             form.instance.author = self.request.user
         else:
             form.instance.access = Access.PUBLIC
+        form.instance.make_token()
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -121,6 +124,10 @@ class FileUpdateView(UserPassesTestMixin, UpdateView):
             del form.fields['access']
         return form
 
+    def form_valid(self, form):
+        form.instance.make_token()
+        return super().form_valid(form)
+
     def get_success_url(self):
         return reverse('webapp:file_detail', kwargs={'pk': self.object.pk})
 
@@ -139,13 +146,33 @@ class FileDeleteView(UserPassesTestMixin, DeleteView):
         return super().form_valid(form)
 
 
+def download(file):
+    File.objects.filter(pk=file.pk).update(downloads=F('downloads') + 1)
+    return FileResponse(file.file.open('rb'), as_attachment=True, filename=file.filename)
+
+
 class FileDownloadView(View):
     def get(self, request, *args, **kwargs):
         file = get_object_or_404(File, pk=kwargs['pk'])
         if not can_view(request.user, file):
             raise PermissionDenied
-        File.objects.filter(pk=file.pk).update(downloads=F('downloads') + 1)
-        return FileResponse(file.file.open('rb'), as_attachment=True, filename=file.filename)
+        return download(file)
+
+
+class FileLinkView(FileDetailView):
+    def get_object(self, queryset=None):
+        return get_object_or_404(File, token=self.kwargs['token'], access=Access.LINK)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['download_url'] = reverse('webapp:file_link_download', kwargs={'token': self.object.token})
+        return context
+
+
+class FileLinkDownloadView(View):
+    def get(self, request, *args, **kwargs):
+        file = get_object_or_404(File, token=kwargs['token'], access=Access.LINK)
+        return download(file)
 
 
 class PrivateAccessMixin:

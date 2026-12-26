@@ -8,7 +8,15 @@
             <p class="mb-1">Автор: {% include 'partial/author.html' %}</p>
             <p class="mb-1">Загружен: {{ file.created_at|date:'d.m.Y H:i' }}</p>
             <p class="mb-3">Доступ: {{ file.get_access_display }}</p>
-            <a href="{% url 'webapp:file_download' file.pk %}" class="btn btn-success">Скачать</a>
+            {% if share_link %}
+            <div class="mb-3">
+                <label class="form-label small text-muted" for="share-link">Ссылка для доступа:</label>
+                <input type="text" id="share-link" class="form-control" value="{{ share_link }}" readonly>
+            </div>
+            {% endif %}
+            <a href="{% if download_url %}{{ download_url }}{% else %}{% url 'webapp:file_download' file.pk %}{% endif %}"
+               class="btn btn-success">Скачать</a>
+
             {% if can_edit %}
                 <a href="{% url 'webapp:file_update' file.pk %}" class="btn btn-outline-primary">Редактировать</a>
             {% endif %}
