@@ -6,7 +6,8 @@
             <h1 class="h4 file-caption">{{ file.caption }} {% include 'partial/downloads.html' %}</h1>
             <p class="text-muted mb-1">Файл: {{ file.filename }}</p>
             <p class="mb-1">Автор: {% include 'partial/author.html' %}</p>
-            <p class="mb-3">Загружен: {{ file.created_at|date:'d.m.Y H:i' }}</p>
+            <p class="mb-1">Загружен: {{ file.created_at|date:'d.m.Y H:i' }}</p>
+            <p class="mb-3">Доступ: {{ file.get_access_display }}</p>
             <a href="{% url 'webapp:file_download' file.pk %}" class="btn btn-success">Скачать</a>
             {% if can_edit %}
                 <a href="{% url 'webapp:file_update' file.pk %}" class="btn btn-outline-primary">Редактировать</a>

@@ -1,4 +1,5 @@
-from django.contrib.auth.mixins import UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import F, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -7,8 +8,8 @@ from django.views import View
 from django.views.generic import CreateView, ListView, DetailView, UpdateView, DeleteView
 
 from webapp.forms import FileForm
-from webapp.models import File
-from webapp.permissions import can_edit, can_delete
+from webapp.models import File, Access
+from webapp.permissions import can_edit, can_delete, can_view
 
 
 class FileListMixin:
@@ -43,13 +44,31 @@ class IndexView(FileListMixin, ListView):
     template_name = 'index.html'
 
     def get_queryset(self):
-        return self.search_and_sort(File.objects.all())
+        return self.search_and_sort(File.objects.filter(access=Access.PUBLIC))
+
+
+class AvailableFilesView(LoginRequiredMixin, FileListMixin, ListView):
+    model = File
+    template_name = 'file_available.html'
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = File.objects.filter(
+            Q(access=Access.PUBLIC) | Q(author=user) | Q(access=Access.PRIVATE, private_users=user)
+        ).distinct()
+        return self.search_and_sort(queryset)
 
 
 class FileDetailView(DetailView):
     model = File
     template_name = 'file_detail.html'
     context_object_name = 'file'
+
+    def get_object(self, queryset=None):
+        file = super().get_object(queryset)
+        if not can_view(self.request.user, file):
+            raise PermissionDenied
+        return file
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -63,9 +82,17 @@ class FileCreateView(CreateView):
     form_class = FileForm
     template_name = 'file_create.html'
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if not self.request.user.is_authenticated:
+            del form.fields['access']
+        return form
+
     def form_valid(self, form):
         if self.request.user.is_authenticated:
             form.instance.author = self.request.user
+        else:
+            form.instance.access = Access.PUBLIC
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -80,6 +107,12 @@ class FileUpdateView(UserPassesTestMixin, UpdateView):
 
     def test_func(self):
         return can_edit(self.request.user, self.get_object())
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.object.author is None:
+            del form.fields['access']
+        return form
 
     def get_success_url(self):
         return reverse('webapp:file_detail', kwargs={'pk': self.object.pk})

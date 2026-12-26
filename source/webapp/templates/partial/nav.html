@@ -4,6 +4,7 @@
         <ul class="navbar-nav ms-auto align-items-center gap-2">
             <li class="nav-item"><a class="nav-link" href="{% url 'webapp:file_create' %}">Загрузить файл</a></li>
             {% if request.user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'webapp:file_available' %}">Доступные мне</a></li>
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'accounts:profile' request.user.pk %}">{{ request.user.username }}</a>
                 </li>

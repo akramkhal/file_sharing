@@ -6,6 +6,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from accounts.forms import RegisterForm, UserChangeForm, ProfileForm
 from accounts.models import Profile
+from webapp.models import Access
 
 
 class RegisterView(CreateView):
@@ -30,7 +31,10 @@ class UserDetailView(ListView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
-        return self.user_obj.files.order_by('-created_at', '-pk')
+        files = self.user_obj.files.order_by('-created_at', '-pk')
+        if self.request.user != self.user_obj:
+            files = files.filter(access=Access.PUBLIC)
+        return files
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

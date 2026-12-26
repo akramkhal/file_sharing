@@ -8,6 +8,13 @@ def get_private_storage():
     return FileSystemStorage(location=settings.PRIVATE_FILES_ROOT)
 
 
+class Access(models.TextChoices):
+    PUBLIC = 'public', 'Общий'
+    HIDDEN = 'hidden', 'Скрытый'
+    LINK = 'link', 'Доступ по ссылке'
+    PRIVATE = 'private', 'Приватный'
+
+
 class File(models.Model):
     file = models.FileField(upload_to='files', storage=get_private_storage, verbose_name='Файл')
     caption = models.CharField(max_length=200, verbose_name='Подпись')
@@ -15,6 +22,10 @@ class File(models.Model):
                                related_name='files', verbose_name='Автор')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата добавления')
     downloads = models.PositiveIntegerField(default=0, verbose_name='Скачиваний')
+    access = models.CharField(max_length=10, choices=Access.choices, default=Access.PUBLIC,
+                              verbose_name='Общий доступ')
+    private_users = models.ManyToManyField(get_user_model(), blank=True, related_name='private_files',
+                                           verbose_name='Пользователи с приватным доступом')
 
     def __str__(self):
         return f'{self.pk}. {self.caption}'

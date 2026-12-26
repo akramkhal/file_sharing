@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Доступные мне{% endblock %}
+{% block content %}
+    <h1 class="h3 mb-3">Доступные мне</h1>
+    {% include 'partial/search_sort.html' %}
+    {% include 'partial/file_list.html' %}
+    {% include 'partial/pagination.html' %}
+{% endblock %}
