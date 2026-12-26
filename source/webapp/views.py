@@ -1,3 +1,4 @@
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models import F, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -7,6 +8,7 @@ from django.views.generic import CreateView, ListView, DetailView, UpdateView, D
 
 from webapp.forms import FileForm
 from webapp.models import File
+from webapp.permissions import can_edit, can_delete
 
 
 class FileListMixin:
@@ -49,6 +51,12 @@ class FileDetailView(DetailView):
     template_name = 'file_detail.html'
     context_object_name = 'file'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['can_edit'] = can_edit(self.request.user, self.object)
+        context['can_delete'] = can_delete(self.request.user, self.object)
+        return context
+
 
 class FileCreateView(CreateView):
     model = File
@@ -64,21 +72,27 @@ class FileCreateView(CreateView):
         return reverse('webapp:file_detail', kwargs={'pk': self.object.pk})
 
 
-class FileUpdateView(UpdateView):
+class FileUpdateView(UserPassesTestMixin, UpdateView):
     model = File
     form_class = FileForm
     template_name = 'file_update.html'
     context_object_name = 'file'
 
+    def test_func(self):
+        return can_edit(self.request.user, self.get_object())
+
     def get_success_url(self):
         return reverse('webapp:file_detail', kwargs={'pk': self.object.pk})
 
 
-class FileDeleteView(DeleteView):
+class FileDeleteView(UserPassesTestMixin, DeleteView):
     model = File
     template_name = 'file_delete.html'
     context_object_name = 'file'
     success_url = reverse_lazy('webapp:index')
+
+    def test_func(self):
+        return can_delete(self.request.user, self.get_object())
 
     def form_valid(self, form):
         self.object.file.delete(save=False)

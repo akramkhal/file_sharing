@@ -8,8 +8,12 @@
             <p class="mb-1">Автор: {% include 'partial/author.html' %}</p>
             <p class="mb-3">Загружен: {{ file.created_at|date:'d.m.Y H:i' }}</p>
             <a href="{% url 'webapp:file_download' file.pk %}" class="btn btn-success">Скачать</a>
-            <a href="{% url 'webapp:file_update' file.pk %}" class="btn btn-outline-primary">Редактировать</a>
-            <a href="{% url 'webapp:file_delete' file.pk %}" class="btn btn-outline-danger">Удалить</a>
+            {% if can_edit %}
+                <a href="{% url 'webapp:file_update' file.pk %}" class="btn btn-outline-primary">Редактировать</a>
+            {% endif %}
+            {% if can_delete %}
+                <a href="{% url 'webapp:file_delete' file.pk %}" class="btn btn-outline-danger">Удалить</a>
+            {% endif %}
         </div>
     </div>
 {% endblock %}
