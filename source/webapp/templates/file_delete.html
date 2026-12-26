@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Удаление файла{% endblock %}
+{% block content %}
+    <h1 class="h3 mb-3">Удалить файл «{{ file.caption }}»?</h1>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Да, удалить</button>
+        <a href="{% url 'webapp:file_detail' file.pk %}" class="btn btn-link">Отмена</a>
+    </form>
+{% endblock %}
