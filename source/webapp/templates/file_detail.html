@@ -3,7 +3,7 @@
 {% block content %}
     <div class="card col-lg-8">
         <div class="card-body">
-            <h1 class="h4 file-caption">{{ file.caption }}</h1>
+            <h1 class="h4 file-caption">{{ file.caption }} {% include 'partial/downloads.html' %}</h1>
             <p class="text-muted mb-1">Файл: {{ file.filename }}</p>
             <p class="mb-1">Автор: {% include 'partial/author.html' %}</p>
             <p class="mb-3">Загружен: {{ file.created_at|date:'d.m.Y H:i' }}</p>

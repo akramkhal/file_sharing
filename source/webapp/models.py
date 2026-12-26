@@ -14,6 +14,7 @@ class File(models.Model):
     author = models.ForeignKey(get_user_model(), on_delete=models.SET_NULL, null=True, blank=True,
                                related_name='files', verbose_name='Автор')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата добавления')
+    downloads = models.PositiveIntegerField(default=0, verbose_name='Скачиваний')
 
     def __str__(self):
         return f'{self.pk}. {self.caption}'

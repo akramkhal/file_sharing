@@ -14,6 +14,7 @@
                 <tr>
                     <td>
                         <a href="{% url 'webapp:file_detail' file.pk %}" class="file-caption">{{ file.caption }}</a>
+                        {% include 'partial/downloads.html' %}
                     </td>
                     <td>{% include 'partial/author.html' %}</td>
                     <td>{{ file.created_at|date:'d.m.Y H:i' }}</td>

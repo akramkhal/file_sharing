@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
@@ -88,4 +88,5 @@ class FileDeleteView(DeleteView):
 class FileDownloadView(View):
     def get(self, request, *args, **kwargs):
         file = get_object_or_404(File, pk=kwargs['pk'])
+        File.objects.filter(pk=file.pk).update(downloads=F('downloads') + 1)
         return FileResponse(file.file.open('rb'), as_attachment=True, filename=file.filename)
